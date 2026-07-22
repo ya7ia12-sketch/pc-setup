@@ -114,12 +114,23 @@ def update_winget():
 # ============================================================
 
 def is_already_installed(app_id):
+    """
+    يتحقق من وجود التطبيق مسبقاً باستخدام --exact لمطابقة الـ ID الكامل
+    فقط (وليس تطابق نصي جزئي)، لتفادي False Positives بين IDs متشابهة
+    (مثال: Python.Python.3.12 مقابل Python.Python.3).
+    """
     try:
         result = subprocess.run(
-            ["winget", "list", "--id", app_id, "--source", "winget"],
+            ["winget", "list", "--id", app_id, "--exact", "--source", "winget"],
             capture_output=True, text=True, timeout=60
         )
-        return app_id.lower() in result.stdout.lower()
+        # winget list يعيد returncode = 0 مع وجود أسطر بيانات فعلية عند العثور
+        # على تطابق تام؛ نتحقق من الاثنين معاً لأقصى دقة.
+        if result.returncode != 0:
+            return False
+        lines = [l for l in result.stdout.strip().splitlines() if l.strip()]
+        # أول سطرين عادة عناوين/فواصل (Name/Id/...)، فوجود أكثر من ذلك يعني تطابق فعلي
+        return len(lines) > 2 and app_id.lower() in result.stdout.lower()
     except Exception:
         return False
 
@@ -149,11 +160,19 @@ def install_app(app):
     if override:
         cmd.extend(["--override", override])
 
+    # رموز الخروج التي تُعتبر "نجاح":
+    #   0    -> نجح التثبيت عادياً
+    #   3010 -> نجح التثبيت لكن يتطلب إعادة تشغيل النظام (شائع في MSI/بعض حزم Winget)
+    SUCCESS_CODES = {0, 3010}
+
     try:
         result = subprocess.run(
             cmd, timeout=TIMEOUT_SECONDS, capture_output=True, text=True
         )
-        if result.returncode == 0:
+        if result.returncode in SUCCESS_CODES:
+            if result.returncode == 3010:
+                log(f"[نجح] تم تثبيت {name} بنجاح (يتطلب إعادة تشغيل الجهاز لاحقاً).")
+                return "success_reboot_required"
             log(f"[نجح] تم تثبيت {name} بنجاح.")
             return "success"
         else:
@@ -206,7 +225,10 @@ def main():
     update_winget()
     apps = fetch_apps_list()
 
-    results = {"success": [], "skipped": [], "failed": [], "timeout": [], "error": []}
+    results = {
+        "success": [], "success_reboot_required": [],
+        "skipped": [], "failed": [], "timeout": [], "error": []
+    }
     manual_activation_apps = []
 
     for app in apps:
@@ -216,12 +238,15 @@ def main():
             manual_activation_apps.append(app)
 
     # ---- الملخص النهائي ----
+    all_success = results["success"] + results["success_reboot_required"]
     log("=" * 60)
     log("ملخص التثبيت:")
-    log(f"  ✅ نجح: {len(results['success'])} -> {', '.join(results['success']) or '-'}")
+    log(f"  ✅ نجح: {len(all_success)} -> {', '.join(all_success) or '-'}")
     log(f"  ⏭️  تم تخطيه (مثبت مسبقاً): {len(results['skipped'])} -> {', '.join(results['skipped']) or '-'}")
     log(f"  ❌ فشل: {len(results['failed'])} -> {', '.join(results['failed']) or '-'}")
     log(f"  ⏱️  انتهت المهلة: {len(results['timeout'])} -> {', '.join(results['timeout']) or '-'}")
+    if results["success_reboot_required"]:
+        log(f"  🔄 يتطلب إعادة تشغيل الجهاز بسبب: {', '.join(results['success_reboot_required'])}")
     log("=" * 60)
 
     write_desktop_reminder(manual_activation_apps)
@@ -233,6 +258,13 @@ def main():
             print(f"   - {app.get('name')}")
         print("!! راجع ملف التذكير الموجود على سطح المكتب.")
         print("!" * 60 + "\n")
+
+    if results["success_reboot_required"]:
+        print("\n" + "~" * 60)
+        print("~~ يُنصح بإعادة تشغيل الجهاز لإتمام تثبيت بعض التطبيقات بشكل كامل:")
+        for name in results["success_reboot_required"]:
+            print(f"   - {name}")
+        print("~" * 60 + "\n")
 
     log("انتهى تنفيذ السكربت.")
 
