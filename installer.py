@@ -15,6 +15,7 @@ import subprocess
 import urllib.request
 import os
 import sys
+import time
 from datetime import datetime
 
 # ============================================================
@@ -30,7 +31,13 @@ DESKTOP_REMINDER_PATH = os.path.join(
     "تذكير - تفعيل يدوي.txt"
 )
 
-TIMEOUT_SECONDS = 300  # 5 دقائق كحد أقصى لكل برنامج
+TIMEOUT_SECONDS = 300  # 5 دقائق كحد أقصى افتراضي لكل برنامج
+
+# مهلات مخصصة للبرامج ذات الحجم الكبير (مثل Office ~3-4 جيجابايت)
+# التي قد تحتاج وقتاً أطول خصوصاً مع اتصال إنترنت بطيء
+CUSTOM_TIMEOUTS = {
+    "Microsoft.Office": 1200,  # 20 دقيقة
+}
 
 # ---- القائمة الاحتياطية (Fallback) في حال فشل تحميل apps.json ----
 FALLBACK_APPS = [
@@ -76,18 +83,24 @@ def log(message, also_print=True):
 
 def fetch_apps_list():
     log("جاري محاولة جلب apps.json من السحابة ...")
-    try:
-        req = urllib.request.Request(
-            APPS_JSON_URL, headers={"User-Agent": "Mozilla/5.0"}
-        )
-        with urllib.request.urlopen(req, timeout=15) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        log(f"تم جلب apps.json بنجاح ({len(data)} تطبيق).")
-        return data
-    except Exception as e:
-        log(f"[تحذير] فشل جلب apps.json من السحابة: {e}")
-        log("[*] سيتم استخدام القائمة الاحتياطية (Fallback List) المدمجة في السكربت.")
-        return FALLBACK_APPS
+    max_retries = 3
+    for attempt in range(1, max_retries + 1):
+        try:
+            req = urllib.request.Request(
+                APPS_JSON_URL, headers={"User-Agent": "Mozilla/5.0"}
+            )
+            with urllib.request.urlopen(req, timeout=15) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            log(f"تم جلب apps.json بنجاح ({len(data)} تطبيق).")
+            return data
+        except Exception as e:
+            log(f"[محاولة {attempt}/{max_retries}] فشل جلب apps.json: {e}")
+            if attempt < max_retries:
+                time.sleep(3)
+
+    log("[تحذير] فشلت كل المحاولات لجلب apps.json من السحابة.")
+    log("[*] سيتم استخدام القائمة الاحتياطية (Fallback List) المدمجة في السكربت.")
+    return FALLBACK_APPS
 
 
 # ============================================================
@@ -160,6 +173,10 @@ def install_app(app):
     if override:
         cmd.extend(["--override", override])
 
+    app_timeout = CUSTOM_TIMEOUTS.get(app_id, TIMEOUT_SECONDS)
+    if app_timeout != TIMEOUT_SECONDS:
+        log(f"    ⏱️ مهلة مخصصة لهذا التطبيق: {app_timeout} ثانية (حجم كبير متوقع)")
+
     # رموز الخروج التي تُعتبر "نجاح":
     #   0    -> نجح التثبيت عادياً
     #   3010 -> نجح التثبيت لكن يتطلب إعادة تشغيل النظام (شائع في MSI/بعض حزم Winget)
@@ -167,7 +184,7 @@ def install_app(app):
 
     try:
         result = subprocess.run(
-            cmd, timeout=TIMEOUT_SECONDS, capture_output=True, text=True
+            cmd, timeout=app_timeout, capture_output=True, text=True
         )
         if result.returncode in SUCCESS_CODES:
             if result.returncode == 3010:
@@ -179,7 +196,7 @@ def install_app(app):
             log(f"[فشل] {name} - رمز الخروج: {result.returncode} | {result.stderr.strip()[:200]}")
             return "failed"
     except subprocess.TimeoutExpired:
-        log(f"[انتهت المهلة] {name} تجاوز {TIMEOUT_SECONDS} ثانية، تم تخطيه والانتقال للتالي.")
+        log(f"[انتهت المهلة] {name} تجاوز {app_timeout} ثانية، تم تخطيه والانتقال للتالي.")
         return "timeout"
     except Exception as e:
         log(f"[خطأ غير متوقع] {name}: {e}")
