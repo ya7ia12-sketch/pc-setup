@@ -22,7 +22,7 @@ from datetime import datetime
 # ============================================================
 
 # رابط apps.json على السحابة (استبدله برابطك الخاص - راجع خطوات الرفع أسفل)
-APPS_JSON_URL = "INSERT_HOSTING_URL_HERE/apps.json"
+APPS_JSON_URL = "https://raw.githubusercontent.com/ya7ia12-sketch/pc-setup/refs/heads/main/apps.json"
 
 LOG_PATH = r"C:\Users\Public\InstallLog.txt"
 DESKTOP_REMINDER_PATH = os.path.join(
