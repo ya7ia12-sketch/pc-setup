@@ -1,0 +1,107 @@
+[
+  {
+    "id": "Google.Chrome",
+    "name": "Google Chrome",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Mozilla.Firefox",
+    "name": "Mozilla Firefox",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Microsoft.Office",
+    "name": "Microsoft Office 365",
+    "silent": true,
+    "override": null,
+    "manual_activation": true
+  },
+  {
+    "id": "Telegram.TelegramDesktop",
+    "name": "Telegram",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Notion.Notion",
+    "name": "Notion",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Bitwarden.Bitwarden",
+    "name": "Bitwarden",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "RARLab.WinRAR",
+    "name": "WinRAR",
+    "silent": true,
+    "override": "/S",
+    "manual_activation": false
+  },
+  {
+    "id": "Tonec.InternetDownloadManager",
+    "name": "Internet Download Manager",
+    "silent": true,
+    "override": "/VERYSILENT",
+    "manual_activation": true
+  },
+  {
+    "id": "ShareX.ShareX",
+    "name": "ShareX",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "VideoLAN.VLC",
+    "name": "VLC Media Player",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Python.Python.3.12",
+    "name": "Python 3.12",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Microsoft.VisualStudioCode",
+    "name": "Visual Studio Code",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Git.Git",
+    "name": "Git",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "OpenJS.NodeJS",
+    "name": "Node.js",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  },
+  {
+    "id": "Notepad++.Notepad++",
+    "name": "Notepad++",
+    "silent": true,
+    "override": null,
+    "manual_activation": false
+  }
+]
